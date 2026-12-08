@@ -7,23 +7,8 @@ import { createContext, Suspense, useContext, useEffect, useState, type ReactNod
 import { TenantOnboarding } from '@/components/tenant-onboarding';
 import { Button } from '@/components/ui/button';
 import { registerApiTokenGetter, request } from '@/lib/api';
-import type {
-  OnboardingChoice,
-  TenantOnboarding as OnboardingData,
-  TenantRole,
-} from '@/lib/tenant-users-api';
-
-type ConsoleUser =
-  | { isAdmin: true }
-  | {
-      isAdmin: false;
-      tenantId: number;
-      tenantUserId: string;
-      role: TenantRole;
-    };
-
-type SessionResponse =
-  { data: ConsoleUser; refreshToken: boolean } | { data: null; onboarding: OnboardingData };
+import { loadConsoleSession, type ConsoleUser } from '@/lib/console-session';
+import type { OnboardingChoice, TenantOnboarding as OnboardingData } from '@/lib/tenant-users-api';
 
 const ConsoleUserContext = createContext<ConsoleUser | null>(null);
 
@@ -76,11 +61,7 @@ function InitializeSession({ children }: { children: ReactNode }) {
     async function initialize() {
       const token = await getToken();
       if (!token) throw new Error('Sign in to access the console.');
-      const response = await request<SessionResponse>('/auth/session', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        signal: controller.signal,
-      });
+      const response = await loadConsoleSession(token, controller.signal);
       if (response.data === null) {
         if (!controller.signal.aborted) setResult({ onboarding: response.onboarding });
         return;

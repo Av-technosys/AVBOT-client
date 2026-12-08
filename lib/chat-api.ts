@@ -44,6 +44,8 @@ export type ChatContact = {
   phone: string;
   whatsappPhoneNumber: string | null;
   isBlocked: boolean;
+  unreadCount: number;
+  needsReply: boolean;
   lastMessage: Pick<
     ChatMessage,
     'id' | 'content' | 'type' | 'templateName' | 'direction' | 'status' | 'createdAt'
@@ -54,6 +56,11 @@ export type ChatHistory = {
   nextCursor: string | null;
   windowEndsAt: string | null;
   isBlocked: boolean;
+};
+export type ChatContactList = {
+  data: ChatContact[];
+  hasMore: boolean;
+  counts: { all: number; unread: number };
 };
 
 export function createChatSession(tenant: string) {

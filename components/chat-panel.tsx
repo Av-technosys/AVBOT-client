@@ -31,6 +31,7 @@ import {
   uploadChatMedia,
   type ChatAttachment,
   type ChatContact,
+  type ChatContactList,
   type ChatHistory,
   type ChatMessage,
   type ChatNumber,
@@ -311,6 +312,8 @@ export function ChatPanel({
   const [selected, setSelected] = useState<ChatContact | null>(null);
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const [counts, setCounts] = useState({ all: 0, unread: 0 });
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -321,14 +324,20 @@ export function ChatPanel({
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const refresh = useCallback((contactId?: string) => {
-    if (!contactId || contactId === selectedRef.current?.id) setChatRevision((n) => n + 1);
+  const refreshContacts = useCallback(() => {
     if (!refreshTimer.current)
       refreshTimer.current = setTimeout(() => {
         refreshTimer.current = null;
         setRevision((n) => n + 1);
       }, 200);
   }, []);
+  const refresh = useCallback(
+    (contactId?: string) => {
+      if (!contactId || contactId === selectedRef.current?.id) setChatRevision((n) => n + 1);
+      refreshContacts();
+    },
+    [refreshContacts],
+  );
   useEffect(
     () => () => {
       if (refreshTimer.current) clearTimeout(refreshTimer.current);
@@ -365,13 +374,17 @@ export function ChatPanel({
     if (!numberId) return;
     const abort = new AbortController();
     setLoading(true);
-    const params = new URLSearchParams({ numberId, q: search, page: String(page) });
-    chatRequest<{ data: ChatContact[]; hasMore: boolean }>(session.token, `/contacts?${params}`, {
+    const params = new URLSearchParams({ numberId, q: search, page: String(page), filter });
+    chatRequest<ChatContactList>(session.token, `/contacts?${params}`, {
       signal: abort.signal,
     })
-      .then(({ data, hasMore }) => {
+      .then(({ data, hasMore, counts }) => {
+        if (abort.signal.aborted) return;
         setContacts(data);
         setHasMore(hasMore);
+        setCounts(counts);
+        const lastPage = Math.max(1, Math.ceil(counts[filter] / 50));
+        if (page > lastPage) setPage(lastPage);
         setError('');
       })
       .catch((err) => {
@@ -381,7 +394,7 @@ export function ChatPanel({
         if (!abort.signal.aborted) setLoading(false);
       });
     return () => abort.abort();
-  }, [session.token, numberId, search, page, revision]);
+  }, [session.token, numberId, search, page, filter, revision]);
   const senderNumber = numbers.find((n) => n.numberId === numberId);
   return (
     <div
@@ -408,6 +421,7 @@ export function ChatPanel({
               setNumberId(event.target.value);
               setSelected(null);
               setContacts([]);
+              setCounts({ all: 0, unread: 0 });
               setPage(1);
             }}
           >
@@ -458,6 +472,26 @@ export function ChatPanel({
                 onChange={(event) => setQuery(event.target.value)}
               />
             </div>
+            <div className="mt-3 flex gap-2" role="group" aria-label="Filter conversations">
+              {(['all', 'unread'] as const).map((value) => (
+                <button
+                  key={value}
+                  aria-pressed={filter === value}
+                  onClick={() => {
+                    setFilter(value);
+                    setPage(1);
+                  }}
+                  className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${filter === value ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                >
+                  {value === 'all' ? 'All' : 'Unread'}
+                  <span
+                    className={`min-w-5 rounded-full px-1.5 py-0.5 text-center text-[10px] tabular-nums ${filter === value ? 'bg-emerald-600 text-white' : 'bg-white text-slate-600'}`}
+                  >
+                    {counts[value]}
+                  </span>
+                </button>
+              ))}
+            </div>
             <div className="mt-3 flex justify-between px-1 text-[11px] font-medium tracking-wide text-slate-400 uppercase">
               <span>Contacts</span>
               <span>{senderNumber?.phoneNumber}</span>
@@ -469,35 +503,56 @@ export function ChatPanel({
                 {loading
                   ? 'Loading contacts…'
                   : numbers.length
-                    ? 'No contacts found.'
+                    ? filter === 'unread'
+                      ? 'No unread conversations.'
+                      : 'No contacts found.'
                     : 'Link a WhatsApp number to open your inbox.'}
               </div>
             )}
             {contacts.map((contact) => (
               <button
                 key={contact.id}
-                className={`flex w-full items-center gap-3 border-b border-slate-100 px-4 py-4 text-left transition-colors hover:bg-slate-50 ${selected?.id === contact.id ? 'border-l-[3px] border-l-emerald-600 bg-emerald-50/70 pl-[13px]' : ''}`}
+                className={`flex w-full items-center gap-3 border-b border-slate-100 px-4 py-4 text-left transition-colors hover:bg-slate-50 ${selected?.id === contact.id ? 'border-l-[3px] border-l-emerald-600 bg-emerald-50/70 pl-[13px]' : contact.unreadCount > 0 ? 'bg-emerald-50/40' : ''}`}
                 onClick={() => setSelected(contact)}
                 aria-pressed={selected?.id === contact.id}
               >
                 <Avatar name={contact.name || contact.phone} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-2">
-                    <span className="truncate text-sm font-semibold">
+                    <span
+                      className={`truncate text-sm ${contact.unreadCount > 0 ? 'font-bold text-slate-950' : 'font-semibold'}`}
+                    >
                       {contact.name || contact.phone}
                     </span>
                     {contact.lastMessage && (
-                      <span className="ml-auto shrink-0 text-[10px] text-slate-400">
+                      <span
+                        className={`ml-auto shrink-0 text-[10px] ${contact.unreadCount > 0 ? 'font-semibold text-emerald-600' : 'text-slate-400'}`}
+                      >
                         {time(contact.lastMessage.createdAt)}
                       </span>
                     )}
                   </div>
-                  <div className="mt-1 flex items-center gap-1 text-xs text-slate-500">
+                  <div
+                    className={`mt-1 flex items-center gap-1 text-xs ${contact.unreadCount > 0 ? 'font-semibold text-slate-800' : 'text-slate-500'}`}
+                  >
                     {contact.lastMessage?.direction === 'OUTBOUND' && (
                       <MessageTicks status={contact.lastMessage.status} />
                     )}
                     <span className="truncate">{chatMessagePreview(contact.lastMessage)}</span>
+                    {contact.unreadCount > 0 && (
+                      <span
+                        aria-label={`${contact.unreadCount} unread ${contact.unreadCount === 1 ? 'message' : 'messages'}`}
+                        className="ml-auto flex min-w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-semibold text-white"
+                      >
+                        {contact.unreadCount > 99 ? '99+' : contact.unreadCount}
+                      </span>
+                    )}
                   </div>
+                  {contact.needsReply && (
+                    <span className="mt-1.5 inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700">
+                      Needs reply
+                    </span>
+                  )}
                   {contact.isBlocked && <span className="text-[10px] text-red-500">Blocked</span>}
                 </div>
               </button>
@@ -536,6 +591,7 @@ export function ChatPanel({
             send={send}
             onBack={() => setSelected(null)}
             onUpdate={() => refresh(selected.id)}
+            onRead={refreshContacts}
           />
         ) : (
           <main className="hidden flex-1 flex-col items-center justify-center bg-[#f7f9f8] px-8 text-center md:flex">
@@ -612,6 +668,7 @@ function Conversation({
   send,
   onBack,
   onUpdate,
+  onRead,
 }: {
   session: ChatSession;
   contact: ChatContact;
@@ -621,6 +678,7 @@ function Conversation({
   send: Sender;
   onBack: () => void;
   onUpdate: () => void;
+  onRead: () => void;
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [history, setHistory] = useState<Omit<ChatHistory, 'data'> | null>(null);
@@ -638,6 +696,7 @@ function Conversation({
   const nearBottom = useRef(true);
   const mounted = useRef(true);
   const messageRef = useRef(messages);
+  const readAnchor = useRef<string | null>(null);
   messageRef.current = messages;
   useEffect(() => {
     mounted.current = true;
@@ -661,6 +720,7 @@ function Conversation({
       { signal: abort.signal },
     )
       .then((data) => {
+        if (abort.signal.aborted) return;
         const missedPage =
           messageRef.current.length > 0 &&
           data.data.length === 50 &&
@@ -684,6 +744,37 @@ function Conversation({
       });
     return () => abort.abort();
   }, [session.token, contact.id, numberId, revision]);
+  const markRead = useCallback(() => {
+    const latest = messages[messages.length - 1];
+    if (
+      !latest ||
+      !nearBottom.current ||
+      document.visibilityState !== 'visible' ||
+      readAnchor.current === latest.id
+    )
+      return;
+    readAnchor.current = latest.id;
+    void chatRequest<{ updated: number }>(session.token, `/contacts/${contact.id}/read`, {
+      method: 'POST',
+      body: JSON.stringify({ numberId, messageId: latest.id }),
+    })
+      .then(({ updated }) => {
+        if (mounted.current && updated) onRead();
+      })
+      .catch((err) => {
+        if (readAnchor.current === latest.id) readAnchor.current = null;
+        if (mounted.current) setError(err.message);
+      });
+  }, [session.token, contact.id, numberId, messages, onRead]);
+  useEffect(() => {
+    markRead();
+    document.addEventListener('visibilitychange', markRead);
+    window.addEventListener('focus', markRead);
+    return () => {
+      document.removeEventListener('visibilitychange', markRead);
+      window.removeEventListener('focus', markRead);
+    };
+  }, [markRead]);
   useEffect(() => {
     if (nearBottom.current) bottom.current?.scrollIntoView({ behavior: 'instant', block: 'end' });
   }, [messages]);
@@ -764,6 +855,7 @@ function Conversation({
         onScroll={() => {
           const el = viewport.current;
           if (el) nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 100;
+          markRead();
         }}
         role="log"
         aria-label={`Messages with ${contact.name || contact.phone}`}
