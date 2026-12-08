@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FormattedText } from '@/components/whatsapp-template-editor';
 import { fileMime, MEDIA_ACCEPT, type TenantMedia } from '@/lib/media-api';
 import {
   chatAttachmentBlob,
@@ -908,9 +909,13 @@ function Conversation({
                       numberId={numberId}
                     />
                   ))}
-                  <p className="text-sm leading-relaxed [overflow-wrap:anywhere] break-words whitespace-pre-wrap">
-                    {chatMessagePreview(message)}
-                  </p>
+                  {message.template ? (
+                    <TemplateMessage message={message} session={session} numberId={numberId} />
+                  ) : message.type !== 'STICKER' || !message.attachments?.length ? (
+                    <p className="text-sm leading-relaxed [overflow-wrap:anywhere] break-words whitespace-pre-wrap">
+                      {chatMessagePreview(message)}
+                    </p>
+                  ) : null}
                   <div className="mt-1 flex items-center justify-end gap-1.5">
                     <span className="text-[10px] text-slate-500">{time(message.createdAt)}</span>
                     {outgoing && (
@@ -1037,19 +1042,113 @@ function Conversation({
   );
 }
 
+function TemplateMessage({
+  message,
+  session,
+  numberId,
+}: {
+  message: ChatMessage;
+  session: ChatSession;
+  numberId: string;
+}) {
+  const template = message.template!;
+  const media = template.media;
+  const location = template.location;
+  return (
+    <div className="max-w-80 space-y-2 text-sm leading-relaxed [overflow-wrap:anywhere] break-words whitespace-pre-wrap">
+      {media && (media.id || media.url) ? (
+        <Attachment
+          attachment={{
+            id: `message-${message.id}`,
+            messageId: message.id,
+            mediaType: media.type,
+            mimeType:
+              media.type === 'image'
+                ? 'image/jpeg'
+                : media.type === 'video'
+                  ? 'video/mp4'
+                  : 'application/pdf',
+            fileName: media.filename ?? null,
+          }}
+          session={session}
+          numberId={numberId}
+          directUrl={media.id ? undefined : media.url}
+        />
+      ) : media ? (
+        <p className="text-xs text-slate-500">Template attachment unavailable</p>
+      ) : null}
+      {location && (
+        <a
+          className="block text-emerald-800 underline"
+          target="_blank"
+          rel="noopener noreferrer"
+          href={`https://maps.google.com/?q=${location.latitude},${location.longitude}`}
+        >
+          {[location.name, location.address].filter(Boolean).join('\n') ||
+            `${location.latitude}, ${location.longitude}`}
+        </a>
+      )}
+      {template.header && (
+        <p className="font-semibold">
+          <FormattedText text={template.header} />
+        </p>
+      )}
+      {template.body && (
+        <p>
+          <FormattedText text={template.body} />
+        </p>
+      )}
+      {template.footer && (
+        <p className="text-xs text-slate-500">
+          <FormattedText text={template.footer} />
+        </p>
+      )}
+      {!!template.buttons.length && (
+        <div className="divide-y divide-slate-200 border-t border-slate-200">
+          {template.buttons.map((button, index) => (
+            <div key={index} className="py-2 text-center text-emerald-800">
+              {button.url ? (
+                <a
+                  href={button.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  {button.text}
+                </a>
+              ) : (
+                <span>{button.text}</span>
+              )}
+              {button.code && <span className="ml-2 font-mono">{button.code}</span>}
+            </div>
+          ))}
+        </div>
+      )}
+      {template.reconstructed && (
+        <p className="text-[11px] text-slate-500">
+          Original template layout unavailable; layout may have changed since sending.
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Attachment({
   attachment,
   session,
   numberId,
+  directUrl,
 }: {
   attachment: ChatAttachment;
   session: ChatSession;
   numberId: string;
+  directUrl?: string;
 }) {
   const [url, setUrl] = useState('');
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
+    if (directUrl) return;
     const abort = new AbortController();
     let objectUrl = '';
     chatAttachmentBlob(session.token, numberId, attachment.id, abort.signal)
@@ -1067,44 +1166,57 @@ function Attachment({
       abort.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [session.token, numberId, attachment.id, retry]);
+  }, [session.token, numberId, attachment.id, retry, directUrl]);
   if (error)
     return (
       <button
         className="mb-2 text-xs text-red-700 underline"
-        onClick={() => setRetry((n) => n + 1)}
+        onClick={() => {
+          setError(false);
+          setRetry((n) => n + 1);
+        }}
       >
         Reload attachment
       </button>
     );
-  if (!url) return <p className="mb-2 text-xs text-slate-500">Loading attachment…</p>;
+  const source = directUrl || url;
+  if (!source) return <p className="mb-2 text-xs text-slate-500">Loading attachment…</p>;
   const mime = attachment.mimeType ?? '';
+  const sticker = attachment.mediaType === 'sticker';
   return (
     <div className="mb-2">
       {mime.startsWith('image/') ? (
-        <a href={url} target="_blank" rel="noopener noreferrer">
+        <a href={source} target="_blank" rel="noopener noreferrer">
           <Image
-            src={url}
-            alt={attachment.fileName || 'WhatsApp image'}
-            width={320}
-            height={240}
-            className="max-h-72 w-auto max-w-full rounded-lg object-contain"
+            key={retry}
+            src={source}
+            alt={sticker ? 'WhatsApp sticker' : attachment.fileName || 'WhatsApp image'}
+            width={sticker ? 160 : 320}
+            height={sticker ? 160 : 240}
+            className={
+              sticker
+                ? 'size-40 object-contain'
+                : 'max-h-72 w-auto max-w-full rounded-lg object-contain'
+            }
             unoptimized
+            onError={() => setError(true)}
           />
         </a>
       ) : mime.startsWith('audio/') ? (
-        <audio controls src={url} className="max-w-full" />
+        <audio controls src={source} className="max-w-full" />
       ) : mime.startsWith('video/') ? (
-        <video controls src={url} className="max-h-72 max-w-full rounded-lg" />
+        <video controls src={source} className="max-h-72 max-w-full rounded-lg" />
       ) : null}
-      <a
-        className="mt-1 flex items-center gap-2 text-xs font-medium text-emerald-800 underline"
-        href={url}
-        download={attachment.fileName || 'attachment'}
-      >
-        <FileTextIcon className="size-4" />
-        {attachment.fileName || 'Download attachment'}
-      </a>
+      {!sticker && (
+        <a
+          className="mt-1 flex items-center gap-2 text-xs font-medium text-emerald-800 underline"
+          href={source}
+          download={attachment.fileName || 'attachment'}
+        >
+          <FileTextIcon className="size-4" />
+          {attachment.fileName || 'Download attachment'}
+        </a>
+      )}
     </div>
   );
 }

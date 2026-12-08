@@ -100,7 +100,7 @@ function sampleText(component: Record<string, unknown>, kind: 'header' | 'body')
   return text;
 }
 
-function FormattedText({ text }: { text: string }) {
+export function FormattedText({ text }: { text: string }) {
   // Render WhatsApp's simple inline formatting through React; user text never becomes HTML.
   return (
     <>

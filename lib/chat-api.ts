@@ -37,6 +37,16 @@ export type ChatMessage = {
   errorMessage?: string | null;
   sendState?: string | null;
   attachments: ChatAttachment[];
+  template?: ChatTemplate | null;
+};
+export type ChatTemplate = {
+  header?: string;
+  body?: string;
+  footer?: string;
+  buttons: { text: string; url?: string; code?: string }[];
+  media?: { type: string; id?: string; url?: string; filename?: string };
+  location?: { latitude: number; longitude: number; name?: string; address?: string };
+  reconstructed?: boolean;
 };
 export type ChatContact = {
   id: string;
@@ -121,16 +131,20 @@ export function chatMessagePreview(
   if (!message) return 'Start a conversation';
   return (
     message.content ||
-    (message.templateName
-      ? `Template: ${message.templateName}`
-      : ({
-          IMAGE: 'Photo',
-          DOCUMENT: 'Document',
-          AUDIO: 'Voice message',
-          VIDEO: 'Video',
-          LOCATION: 'Location',
-          INTERACTIVE: 'Interactive message',
-        }[message.type] ?? 'Message'))
+    (message.type === 'TEMPLATE'
+      ? 'Template message content unavailable'
+      : message.templateName
+        ? `Template: ${message.templateName}`
+        : ({
+            IMAGE: 'Photo',
+            STICKER: 'Sticker',
+            DOCUMENT: 'Document',
+            AUDIO: 'Voice message',
+            VIDEO: 'Video',
+            LOCATION: 'Location',
+            INTERACTIVE: 'Interactive message',
+            TEMPLATE: 'Template content unavailable',
+          }[message.type] ?? 'Message'))
   );
 }
 export function chatRequestId() {
