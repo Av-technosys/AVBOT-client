@@ -1,6 +1,7 @@
 import { request, type Contact, type ContactSelection } from './api';
 
 export type ContactFilters = {
+  listId?: string;
   q?: string;
   searchField?:
     'all' | 'all-fields' | 'name' | 'email' | 'phone' | 'location' | 'city' | 'state' | 'country';

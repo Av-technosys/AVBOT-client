@@ -21,6 +21,7 @@ export type ChatAttachment = {
   mediaType: string;
   mimeType: string | null;
   fileName: string | null;
+  url?: string | null;
 };
 export type ChatMessage = {
   id: string;

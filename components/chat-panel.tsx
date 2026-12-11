@@ -1147,8 +1147,9 @@ function Attachment({
   const [url, setUrl] = useState('');
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
+  const mediaUrl = directUrl || (retry === 0 ? attachment.url : undefined);
   useEffect(() => {
-    if (directUrl) return;
+    if (mediaUrl) return;
     const abort = new AbortController();
     let objectUrl = '';
     chatAttachmentBlob(session.token, numberId, attachment.id, abort.signal)
@@ -1166,7 +1167,7 @@ function Attachment({
       abort.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [session.token, numberId, attachment.id, retry, directUrl]);
+  }, [session.token, numberId, attachment.id, retry, mediaUrl]);
   if (error)
     return (
       <button
@@ -1179,7 +1180,7 @@ function Attachment({
         Reload attachment
       </button>
     );
-  const source = directUrl || url;
+  const source = mediaUrl || url;
   if (!source) return <p className="mb-2 text-xs text-slate-500">Loading attachment…</p>;
   const mime = attachment.mimeType ?? '';
   const sticker = attachment.mediaType === 'sticker';
