@@ -14,6 +14,12 @@ import {
 } from '@/lib/api';
 import { salesforceSyncOptions } from '@/lib/salesforce-account';
 import { ImportMarketingPreference } from '@/components/import-marketing-preference';
+import {
+  ImportContactListPreference,
+  emptyImportContactList,
+  importContactListOptions,
+  validImportContactList,
+} from '@/components/import-contact-list-preference';
 
 const fields = [
   { key: 'salesforceLoginUrl', label: 'Salesforce Login URL', maxLength: 512 },
@@ -48,6 +54,7 @@ export function SalesforceAccountForm({
   }));
   const [busy, setBusy] = useState(false);
   const [marketingOptIn, setMarketingOptIn] = useState(false);
+  const [listPreference, setListPreference] = useState(emptyImportContactList);
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
@@ -56,7 +63,15 @@ export function SalesforceAccountForm({
       toast.error('Choose Leads, Contacts, or both to sync.');
       return;
     }
-    const body: Parameters<typeof saveSalesforceAccount>[1] = { ...form, marketingOptIn };
+    if (!account && !validImportContactList(listPreference)) {
+      toast.error('Enter a list name of 1 to 120 characters.');
+      return;
+    }
+    const body: Parameters<typeof saveSalesforceAccount>[1] = {
+      ...form,
+      marketingOptIn,
+      ...(!account ? importContactListOptions(listPreference) : {}),
+    };
     if (account) {
       delete body.syncObjects;
       if (!form.clientSecret) delete body.clientSecret;
@@ -146,8 +161,18 @@ export function SalesforceAccountForm({
             onChange={setMarketingOptIn}
             disabled={busy}
           />
+          {!account && (
+            <ImportContactListPreference
+              value={listPreference}
+              onChange={setListPreference}
+              disabled={busy}
+            />
+          )}
           <div className="flex gap-2">
-            <Button type="submit" disabled={busy}>
+            <Button
+              type="submit"
+              disabled={busy || (!account && !validImportContactList(listPreference))}
+            >
               {busy ? 'Saving...' : account ? 'Save account' : 'Connect account'}
             </Button>
             <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>

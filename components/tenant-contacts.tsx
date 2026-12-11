@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -17,8 +18,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { TenantBreadcrumb } from '@/components/tenant-breadcrumb';
 import { ContactSearchFields, contactSelectionCount } from '@/components/contact-picker';
+import { contactSelectionAfterSearch, contactSelectionFilters } from '@/lib/contact-selection';
 import {
   updateContactListMembers,
   type ContactFilters,
@@ -234,7 +237,7 @@ function ContactsWorkspace({
 
   function changeFilters(value: ContactFilters) {
     setFilters({ ...value, ...(!addingMembers && contactList && { listId: contactList.id }) });
-    onSelectionChange(emptySelection);
+    onSelectionChange(contactSelectionAfterSearch(selection));
     if (page !== 1) goToPage(1, pageSize, true);
   }
 
@@ -338,6 +341,7 @@ function ContactsWorkspace({
   const isSelected = (id: string) =>
     selection.mode === 'all' ? !selection.excludedIds.includes(id) : selection.ids.includes(id);
   const selectedCount = contactSelectionCount(selection, result?.pagination.total ?? 0);
+  const selectionFilters = contactSelectionFilters(selection, filters);
   const pageSelectedCount = result?.data.filter((contact) => isSelected(contact.id)).length ?? 0;
   const allPageSelected = !!result?.data.length && pageSelectedCount === result.data.length;
 
@@ -374,7 +378,7 @@ function ContactsWorkspace({
       return;
     setBusy(true);
     try {
-      const { data } = await deleteSelectedContacts(tenant, selection, filters);
+      const { data } = await deleteSelectedContacts(tenant, selection, selectionFilters);
       setViewing(null);
       refreshPage();
       toast.success(`${data.deleted} contacts deleted`);
@@ -400,7 +404,7 @@ function ContactsWorkspace({
     try {
       const { data } = await updateContactListMembers(tenant, contactList.id, 'PUT', {
         selection,
-        filters,
+        filters: selectionFilters,
       });
       changeMemberView(false);
       refreshPage();
@@ -424,7 +428,7 @@ function ContactsWorkspace({
     try {
       const { data } = await updateContactListMembers(tenant, contactList.id, 'DELETE', {
         selection,
-        filters,
+        filters: selectionFilters,
       });
       setViewing(null);
       refreshPage();
@@ -446,7 +450,7 @@ function ContactsWorkspace({
         tenant,
         selection,
         marketingOptIn,
-        filters,
+        selectionFilters,
       );
       setViewing(null);
       refreshPage();
@@ -466,7 +470,7 @@ function ContactsWorkspace({
     if (pageLocked || !selectedCount) return;
     setBusy(true);
     try {
-      const file = await exportSelectedContacts(tenant, selection, filters);
+      const file = await exportSelectedContacts(tenant, selection, selectionFilters);
       const url = URL.createObjectURL(file);
       const link = document.createElement('a');
       link.href = url;
@@ -506,7 +510,7 @@ function ContactsWorkspace({
           tenant={tenant}
           mode={listMode}
           selected={selection}
-          selectedFilters={filters}
+          selectedFilters={selectionFilters}
           selectedCount={selectedCount}
           onClose={() => setListMode(null)}
           onAdded={() => onSelectionChange(emptySelection)}
@@ -531,43 +535,65 @@ function ContactsWorkspace({
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3" aria-busy={!result && !loadError}>
-            {[
-              {
-                label: filtered ? 'Matching contacts' : 'Total contacts',
-                value: result?.summary.total,
-                description: filtered
-                  ? 'Contacts matching the current filters'
-                  : 'All contacts for this tenant',
-              },
-              {
-                label: 'Subscribed contacts',
-                value: result?.summary.subscribed,
-                description: 'Marketing opt-in enabled',
-              },
-              {
-                label: 'Unsubscribed contacts',
-                value: result?.summary.unsubscribed,
-                description: 'Marketing opt-in disabled',
-              },
-            ].map(({ label, value, description }) => (
-              <Card key={label}>
-                <CardHeader>
-                  <CardTitle>{label}</CardTitle>
-                  <CardDescription>{description}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-3xl font-semibold" aria-live="polite">
-                    {value === undefined
-                      ? loadError
-                        ? '—'
-                        : 'Loading...'
-                      : value.toLocaleString('en-IN')}
-                  </p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <TooltipProvider>
+            <div className="grid gap-4 sm:grid-cols-3" aria-busy={!result && !loadError}>
+              {[
+                {
+                  label: filtered ? 'Matching contacts' : 'Total contacts',
+                  value: result?.summary.total,
+                  icon: '/icons/user.png',
+                  description: filtered
+                    ? 'Contacts matching the current filters'
+                    : 'All contacts for this tenant',
+                },
+                {
+                  label: 'Subscribed contacts',
+                  value: result?.summary.subscribed,
+                  icon: '/icons/user-subscribe.png',
+                  description: 'Marketing opt-in enabled',
+                },
+                {
+                  label: 'Unsubscribed contacts',
+                  value: result?.summary.unsubscribed,
+                  icon: '/icons/user-un_subscribe.png',
+                  description: 'Marketing opt-in disabled',
+                },
+              ].map(({ label, value, description, icon }) => (
+                <Tooltip key={label}>
+                  <TooltipTrigger
+                    render={<div />}
+                    role="group"
+                    tabIndex={0}
+                    aria-label={`${label}: ${description}`}
+                    className="focus-visible:ring-ring min-w-0 rounded-lg border p-3 outline-none focus-visible:ring-2"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-3xl font-semibold" aria-live="polite">
+                        {value === undefined
+                          ? loadError
+                            ? '—'
+                            : 'Loading...'
+                          : value.toLocaleString('en-IN')}
+                      </p>
+                      <Image
+                        src={icon}
+                        alt=""
+                        width={48}
+                        height={48}
+                        className="size-12 shrink-0 object-contain"
+                      />
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <div className="space-y-1">
+                      <p className="font-medium">{label}</p>
+                      <p>{description}</p>
+                    </div>
+                  </TooltipContent>
+                </Tooltip>
+              ))}
+            </div>
+          </TooltipProvider>
         </>
       )}
 

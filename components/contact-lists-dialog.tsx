@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ContactSelection } from '@/lib/api';
+import { contactSelectionAfterSearch, contactSelectionFilters } from '@/lib/contact-selection';
 import {
   createContactList,
   deleteContactList,
@@ -143,11 +144,13 @@ function ContactListsPanel({
     return () => controller.abort();
   }, [mode, memberListId, tenant, page, filters, revision, sharedMembers]);
 
-  function clearPicker() {
+  function clearPicker(preserveSelection = false) {
     setResults(null);
     setSearchError('');
     setPage(1);
-    setSelection(emptyContactSelection);
+    setSelection((value) =>
+      preserveSelection ? contactSelectionAfterSearch(value) : emptyContactSelection,
+    );
   }
 
   function changePage(value: number) {
@@ -224,7 +227,9 @@ function ContactListsPanel({
                   const { data } = await createContactList(
                     tenant,
                     name,
-                    count ? { selection, filters } : undefined,
+                    count
+                      ? { selection, filters: contactSelectionFilters(selection, filters) }
+                      : undefined,
                   );
                   toast.success(`List created with ${data.memberCount} contacts`);
                   onClose?.();
@@ -251,7 +256,7 @@ function ContactListsPanel({
                   filters,
                   onChange: (value) => {
                     setFilters(value);
-                    clearPicker();
+                    clearPicker(true);
                   },
                 }}
                 selection={selection}
@@ -302,7 +307,7 @@ function ContactListsPanel({
                 void perform(async () => {
                   const { data } = await updateContactListMembers(tenant, listId, 'PUT', {
                     selection: selected,
-                    filters: selectedFilters,
+                    filters: contactSelectionFilters(selected, selectedFilters),
                   });
                   toast.success(`${data.changed} contacts added to the list`);
                   onAdded?.();

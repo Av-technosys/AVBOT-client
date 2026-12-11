@@ -1,10 +1,12 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { ArrowDownRightIcon, ArrowUpRightIcon } from 'lucide-react';
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   type ChartConfig,
   ChartContainer,
@@ -26,11 +28,11 @@ const chartConfig = {
   unseen: { label: 'Unseen', color: 'var(--chart-5)' },
 } satisfies ChartConfig;
 const metrics = [
-  ['sent', 'Sent'],
-  ['delivered', 'Delivered'],
-  ['seen', 'Seen'],
-  ['unseen', 'Unseen'],
-] as const satisfies ReadonlyArray<readonly [keyof MessageCounts, string]>;
+  ['sent', 'Sent', '/icons/msg-sent.png'],
+  ['delivered', 'Delivered', '/icons/msg-received.png'],
+  ['seen', 'Seen', '/icons/msg-seen.png'],
+  ['unseen', 'Unseen', '/icons/msg-unseen.png'],
+] as const satisfies ReadonlyArray<readonly [keyof MessageCounts, string, string]>;
 const number = new Intl.NumberFormat('en-IN');
 const percent = new Intl.NumberFormat('en-IN', {
   style: 'percent',
@@ -136,17 +138,36 @@ export function TenantMessageAnalytics({ tenant }: { tenant: string }) {
           </p>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {metrics.map(([key, label]) => (
-                <div key={key} className="min-w-0 space-y-1 rounded-lg border p-3">
-                  <p className="text-muted-foreground text-sm">{label}</p>
-                  <p className="text-2xl font-semibold tabular-nums">
-                    {number.format(data.totals[key])}
-                  </p>
-                  <Change count={data.totals[key]} previous={data.previousTotals[key]} />
-                </div>
-              ))}
-            </div>
+            <TooltipProvider>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {metrics.map(([key, label, icon]) => (
+                  <Tooltip key={key}>
+                    <TooltipTrigger
+                      render={<div />}
+                      role="group"
+                      tabIndex={0}
+                      aria-label={label}
+                      className="focus-visible:ring-ring min-w-0 space-y-1 rounded-lg border p-3 outline-none focus-visible:ring-2"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-2xl font-semibold tabular-nums">
+                          {number.format(data.totals[key])}
+                        </p>
+                        <Image
+                          src={icon}
+                          alt=""
+                          width={48}
+                          height={48}
+                          className="size-12 shrink-0 object-contain"
+                        />
+                      </div>
+                      <Change count={data.totals[key]} previous={data.previousTotals[key]} />
+                    </TooltipTrigger>
+                    <TooltipContent>{label}</TooltipContent>
+                  </Tooltip>
+                ))}
+              </div>
+            </TooltipProvider>
             <p className="text-muted-foreground text-xs">
               Today’s totals are in progress. Unseen counts delivered messages with no read receipt.
             </p>

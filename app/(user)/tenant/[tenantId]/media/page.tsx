@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useParams } from 'next/navigation';
 import {
@@ -10,7 +11,6 @@ import {
   RefreshCwIcon,
   SearchIcon,
   Trash2Icon,
-  UploadIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { TenantBreadcrumb } from '@/components/tenant-breadcrumb';
@@ -138,7 +138,14 @@ function MediaGallery({ tenant }: { tenant: string }) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <UploadIcon className="size-4" /> Upload media
+            <Image
+              src="/icons/upload-icon.png"
+              alt=""
+              width={32}
+              height={32}
+              className="size-8 shrink-0 object-contain"
+            />{' '}
+            Upload media
           </CardTitle>
           <CardDescription>PDF, JPG, JPEG, PNG, or WebP. Up to 20 MB per file.</CardDescription>
         </CardHeader>
@@ -188,7 +195,13 @@ function MediaGallery({ tenant }: { tenant: string }) {
               type="submit"
               disabled={!selected || !name.trim() || uploading || loading || !!error}
             >
-              <UploadIcon />{' '}
+              <Image
+                src="/icons/upload-icon.png"
+                alt=""
+                width={24}
+                height={24}
+                className="size-6 shrink-0 object-contain"
+              />{' '}
               {uploading
                 ? progress === 100
                   ? 'Saving…'
