@@ -71,7 +71,8 @@ function TenantSubmenu({
       <SidebarMenuButton
         type="button"
         tooltip={title}
-        isActive={active}
+        isActive={active && (!expanded || (!isMobile && state === 'collapsed'))}
+        className="text-sidebar-foreground/70 mt-1.5 h-8 gap-2 text-xs font-medium tracking-wider uppercase"
         aria-expanded={expanded}
         aria-controls={submenuId}
         onClick={toggle}
@@ -79,7 +80,7 @@ function TenantSubmenu({
         <Icon />
         <span>{title}</span>
         <ChevronDownIcon
-          className={`ml-auto transition-transform group-data-[collapsible=icon]:hidden ${expanded ? 'rotate-180' : ''}`}
+          className={`ml-0.5 size-3! transition-transform group-data-[collapsible=icon]:hidden ${expanded ? '' : '-rotate-90'}`}
         />
       </SidebarMenuButton>
       <SidebarMenuSub id={submenuId} hidden={!expanded} className={expanded ? '' : 'hidden'}>

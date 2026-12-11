@@ -64,25 +64,25 @@ function MainSidebar() {
           <SidebarGroupLabel>Menu</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {userNavItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    render={
-                      <Link
-                        href={user.isAdmin && item.href === '/tenant' ? '/admin' : item.href}
-                        onNavigate={() => setOpenMobile(false)}
-                      />
-                    }
-                    tooltip={item.title}
-                    isActive={
-                      pathname === item.href || (pathname === '/admin' && item.href === '/tenant')
-                    }
-                  >
-                    <item.icon />
-                    <span>{item.title}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+              {userNavItems.map((item) => {
+                const href = user.isAdmin && item.href === '/tenant' ? '/admin' : item.href;
+                const active = [item.href, href].some(
+                  (path) => pathname === path || pathname.startsWith(`${path}/`),
+                );
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      render={<Link href={href} onNavigate={() => setOpenMobile(false)} />}
+                      tooltip={item.title}
+                      isActive={active}
+                      aria-current={active ? 'page' : undefined}
+                    >
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
