@@ -11,8 +11,28 @@ import {
   saveMessageSync,
   listSalesforceAccounts,
   type MessageSyncSettings,
+  type MessageSyncType,
   type SalesforceAccountSummary,
 } from '@/lib/api';
+
+const messageTypeOptions: { value: MessageSyncType; label: string; description: string }[] = [
+  {
+    value: 'template',
+    label: 'Template messages',
+    description: 'Outbound marketing and authentication templates',
+  },
+  {
+    value: 'utility',
+    label: 'Utility messages',
+    description: 'Outbound utility templates, such as order updates',
+  },
+  {
+    value: 'service',
+    label: 'Service messages',
+    description: 'Outbound chat replies and other non-template messages',
+  },
+  { value: 'inbound', label: 'Inbound messages', description: 'Messages received from customers' },
+];
 
 export function TenantMessageSync({ tenantId }: { tenantId: string }) {
   const user = useConsoleUser();
@@ -144,6 +164,39 @@ export function TenantMessageSync({ tenantId }: { tenantId: string }) {
                 )}
               </div>
             )}
+            {settings.enabled && (
+              <fieldset className="space-y-3" disabled={!editable || saving}>
+                <legend className="mb-2 text-sm font-medium">Message types to sync</legend>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {messageTypeOptions.map((option) => (
+                    <div key={option.value} className="space-y-1">
+                      <Label htmlFor={`sync-type-${option.value}`}>
+                        <input
+                          id={`sync-type-${option.value}`}
+                          type="checkbox"
+                          checked={settings.messageTypes.includes(option.value)}
+                          onChange={(event) =>
+                            setSettings({
+                              ...settings,
+                              messageTypes: event.target.checked
+                                ? [...settings.messageTypes, option.value]
+                                : settings.messageTypes.filter((value) => value !== option.value),
+                            })
+                          }
+                        />
+                        {option.label}
+                      </Label>
+                      <p className="text-muted-foreground text-xs">{option.description}</p>
+                    </div>
+                  ))}
+                </div>
+                {!settings.messageTypes.length && (
+                  <p role="alert" className="text-destructive text-sm">
+                    Select at least one message type.
+                  </p>
+                )}
+              </fieldset>
+            )}
             {settings.enabled && settings.provider === 'salesforce' && !accounts.length && (
               <p className="text-muted-foreground text-sm">
                 Connect a Salesforce account before enabling message sync.
@@ -155,7 +208,8 @@ export function TenantMessageSync({ tenantId }: { tenantId: string }) {
                 disabled={
                   saving ||
                   (settings.enabled &&
-                    (!settings.salesforceAccountId ||
+                    (!settings.messageTypes.length ||
+                      !settings.salesforceAccountId ||
                       settings.provider !== 'salesforce' ||
                       !accounts.some((account) => account.id === settings.salesforceAccountId)))
                 }

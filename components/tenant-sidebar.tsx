@@ -9,6 +9,8 @@ import {
   Building2Icon,
   ChevronDownIcon,
   ImagesIcon,
+  LayoutDashboardIcon,
+  RefreshCwIcon,
   MessageCircleIcon,
   PlugIcon,
   UsersIcon,
@@ -32,14 +34,30 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 
-const tenantNavItems = [
-  { title: 'Chat inbox', path: 'chat', icon: MessageCircleIcon },
-  { title: 'Media', path: 'media', icon: ImagesIcon },
-  { title: 'Contacts', path: 'contacts', icon: UsersIcon },
-  { title: 'Users', path: 'users', icon: UsersIcon },
-  { title: 'Salesforce Account', path: 'salesforce-connect', icon: PlugIcon },
-  { title: 'WhatsApp', path: 'whatsapp', icon: MessageCircleIcon },
-  { title: 'Marketing Campaign Flow', path: 'campaigns', icon: WorkflowIcon },
+const tenantNavGroups = [
+  {
+    title: 'Messaging',
+    items: [
+      { title: 'Chat inbox', path: 'chat', icon: MessageCircleIcon },
+      { title: 'Media', path: 'media', icon: ImagesIcon },
+      { title: 'Marketing Campaign Flow', path: 'campaigns', icon: WorkflowIcon },
+    ],
+  },
+  {
+    title: 'People',
+    items: [
+      { title: 'Contacts', path: 'contacts', icon: UsersIcon },
+      { title: 'Users', path: 'users', icon: UsersIcon },
+    ],
+  },
+  {
+    title: 'Integrations',
+    items: [
+      { title: 'WhatsApp', path: 'whatsapp', icon: MessageCircleIcon },
+      { title: 'Salesforce Account', path: 'salesforce-connect', icon: PlugIcon },
+      { title: 'Message sync', path: 'message-sync', icon: RefreshCwIcon },
+    ],
+  },
 ];
 
 function TenantSubmenu({
@@ -87,7 +105,9 @@ function TenantSubmenu({
         {items.map((item) => (
           <SidebarMenuSubItem key={item.href}>
             <SidebarMenuSubButton
-              render={<Link prefetch={false} href={item.href} onNavigate={() => setOpenMobile(false)} />}
+              render={
+                <Link prefetch={false} href={item.href} onNavigate={() => setOpenMobile(false)} />
+              }
               isActive={item.active}
               aria-current={item.active ? 'page' : undefined}
               title={item.description}
@@ -106,6 +126,7 @@ export function TenantSidebar({ tenantId }: { tenantId: string }) {
   const user = useConsoleUser();
   const { setOpenMobile } = useSidebar();
   const tenantPath = `/tenant/${encodeURIComponent(tenantId)}`;
+  const dashboardActive = pathname === tenantPath || pathname === `${tenantPath}/edit`;
 
   return (
     <Sidebar collapsible="icon">
@@ -113,11 +134,11 @@ export function TenantSidebar({ tenantId }: { tenantId: string }) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
-              render={<Link prefetch={false} href={tenantPath} onNavigate={() => setOpenMobile(false)} />}
+              render={
+                <Link prefetch={false} href={tenantPath} onNavigate={() => setOpenMobile(false)} />
+              }
               size="lg"
               tooltip="Tenant details"
-              isActive={pathname === tenantPath}
-              aria-current={pathname === tenantPath ? 'page' : undefined}
             >
               <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-md">
                 <Building2Icon />
@@ -143,72 +164,95 @@ export function TenantSidebar({ tenantId }: { tenantId: string }) {
               <span>Back to tenants</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              render={
+                <Link prefetch={false} href={tenantPath} onNavigate={() => setOpenMobile(false)} />
+              }
+              tooltip="Dashboard"
+              isActive={dashboardActive}
+              aria-current={dashboardActive ? 'page' : undefined}
+            >
+              <LayoutDashboardIcon />
+              <span>Dashboard</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Tenant menu</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {tenantNavItems.map((item) => {
-                if (
-                  (item.path === 'users' || item.path === 'salesforce-connect') &&
-                  !canManageTenant(user)
-                )
-                  return null;
-                const href = `${tenantPath}/${item.path}`;
-                if (item.path === 'contacts' || item.path === 'whatsapp') {
-                  const childPath = item.path === 'contacts' ? `${href}/list` : `${href}/templates`;
+        {tenantNavGroups.map((group) => (
+          <SidebarGroup key={group.title}>
+            <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {group.items.map((item) => {
+                  if (
+                    (item.path === 'users' || item.path === 'salesforce-connect') &&
+                    !canManageTenant(user)
+                  )
+                    return null;
+                  const href = `${tenantPath}/${item.path}`;
+                  if (item.path === 'contacts' || item.path === 'whatsapp') {
+                    const childPath =
+                      item.path === 'contacts' ? `${href}/list` : `${href}/templates`;
+                    const active = pathname === href || pathname.startsWith(`${href}/`);
+                    const childActive =
+                      pathname === childPath || pathname.startsWith(`${childPath}/`);
+                    return (
+                      <TenantSubmenu
+                        key={`${href}:${pathname}`}
+                        title={item.title}
+                        icon={item.icon}
+                        active={active}
+                        items={[
+                          {
+                            title: item.path === 'contacts' ? 'Contacts' : 'WhatsApp Account',
+                            href,
+                            active: active && !childActive,
+                            description:
+                              item.path === 'contacts'
+                                ? 'Tenant contacts'
+                                : 'Accounts and WhatsApp numbers',
+                          },
+                          {
+                            title:
+                              item.path === 'contacts' ? 'Contact lists' : 'WhatsApp Templates',
+                            href: childPath,
+                            active: childActive,
+                            description:
+                              item.path === 'contacts'
+                                ? 'Manage and create contact lists'
+                                : 'WhatsApp message templates',
+                          },
+                        ]}
+                      />
+                    );
+                  }
                   const active = pathname === href || pathname.startsWith(`${href}/`);
-                  const childActive =
-                    pathname === childPath || pathname.startsWith(`${childPath}/`);
                   return (
-                    <TenantSubmenu
-                      key={`${href}:${pathname}`}
-                      title={item.title}
-                      icon={item.icon}
-                      active={active}
-                      items={[
-                        {
-                          title: item.path === 'contacts' ? 'Contacts' : 'WhatsApp Account',
-                          href,
-                          active: active && !childActive,
-                          description:
-                            item.path === 'contacts'
-                              ? 'Tenant contacts'
-                              : 'Accounts and WhatsApp numbers',
-                        },
-                        {
-                          title: item.path === 'contacts' ? 'Contact lists' : 'WhatsApp Templates',
-                          href: childPath,
-                          active: childActive,
-                          description:
-                            item.path === 'contacts'
-                              ? 'Manage and create contact lists'
-                              : 'WhatsApp message templates',
-                        },
-                      ]}
-                    />
+                    <SidebarMenuItem key={item.path}>
+                      <SidebarMenuButton
+                        render={
+                          <Link
+                            prefetch={false}
+                            href={href}
+                            onNavigate={() => setOpenMobile(false)}
+                          />
+                        }
+                        tooltip={item.title}
+                        isActive={active}
+                        aria-current={active ? 'page' : undefined}
+                      >
+                        <item.icon />
+                        <span>{item.title}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
                   );
-                }
-                const active = pathname === href || pathname.startsWith(`${href}/`);
-                return (
-                  <SidebarMenuItem key={item.path}>
-                    <SidebarMenuButton
-                      render={<Link prefetch={false} href={href} onNavigate={() => setOpenMobile(false)} />}
-                      tooltip={item.title}
-                      isActive={active}
-                      aria-current={active ? 'page' : undefined}
-                    >
-                      <item.icon />
-                      <span>{item.title}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
       <SidebarRail />
     </Sidebar>

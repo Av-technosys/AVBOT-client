@@ -5,7 +5,6 @@ import { useParams, useRouter } from 'next/navigation';
 import { CopyIcon, KeyRoundIcon, PencilIcon, RefreshCcwIcon } from 'lucide-react';
 
 import { TenantMessageAnalytics } from '@/components/tenant-message-analytics';
-import { TenantMessageSync } from '@/components/tenant-message-sync';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
@@ -103,7 +102,6 @@ function TenantDetail({ tenantId }: { tenantId: string }) {
       </div>
 
       <TenantMessageAnalytics tenant={tenantId} />
-      <TenantMessageSync tenantId={tenantId} />
 
       <Card>
         <CardHeader>

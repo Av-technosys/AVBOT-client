@@ -647,7 +647,9 @@ export function importSalesforceCsv(
   );
 }
 
+export type MessageSyncType = 'template' | 'utility' | 'service' | 'inbound';
 export type MessageSyncSettings = {
+  messageTypes: MessageSyncType[];
   enabled: boolean;
   provider: 'salesforce' | null;
   salesforceAccountId: string | null;
