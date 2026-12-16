@@ -10,7 +10,7 @@ export default function AdminPage() {
     return (
       <div className="space-y-3">
         <p role="alert">Platform administrator access is required.</p>
-        <Link href="/tenant" className="underline">
+        <Link prefetch={false} href="/tenant" className="underline">
           Go to your tenant
         </Link>
       </div>

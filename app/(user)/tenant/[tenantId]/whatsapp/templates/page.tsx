@@ -254,7 +254,7 @@ function WhatsappTemplates({ tenantId }: { tenantId: string }) {
             <CardDescription>Templates belong to a saved WhatsApp account.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Link href={whatsappPath} className="text-primary text-sm underline">
+            <Link prefetch={false} href={whatsappPath} className="text-primary text-sm underline">
               Add a WhatsApp account
             </Link>
           </CardContent>

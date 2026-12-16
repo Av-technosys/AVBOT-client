@@ -99,6 +99,12 @@ export const createRun = (tenant: string, campaign: string) =>
   request<{ data: CampaignRun }>(runPath(tenant, campaign), { method: 'POST' });
 export const getRun = (tenant: string, campaign: string, run: string) =>
   request<{ data: CampaignRun }>(runPath(tenant, campaign, run));
+export type RunProgress = Pick<CampaignRun,
+  'id' | 'status' | 'createdAt' | 'startedAt' | 'totalContacts' | 'completedContacts' |
+  'failedContacts' | 'skippedContacts' | 'stoppedContacts' | 'reviewRequired' | 'preparation' | 'snapshot'
+>;
+export const getRunProgress = (tenant: string, campaign: string, run: string) =>
+  request<{ data: RunProgress }>(runPath(tenant, campaign, run), { params: { view: 'progress' } });
 export const saveRun = (tenant: string, campaign: string, run: string, data: unknown) =>
   request<{ data: CampaignRun }>(runPath(tenant, campaign, run), { method: 'PUT', data });
 export const runAction = <T>(
@@ -119,9 +125,9 @@ export const audiencePage = (
   request<{ data: Page<Contact> }>(`${runPath(tenant, campaign, run)}/audience`, {
     params: { page, ...filters, listId },
   });
-export const enrollmentPage = (tenant: string, campaign: string, run: string, page: number) =>
+export const enrollmentPage = (tenant: string, campaign: string, run: string, page: number, view?: 'progress') =>
   request<{ data: Page<Enrollment> }>(`${runPath(tenant, campaign, run)}/enrollments`, {
-    params: { page },
+    params: { page, view },
   });
 export const selectRunMedia = (
   tenant: string,

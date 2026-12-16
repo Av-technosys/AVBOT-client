@@ -128,7 +128,7 @@ function SessionNotice({ message, onRetry }: { message: string; onRetry?: () => 
             Sign out
           </Button>
         ) : (
-          <Link className="underline" href="/sign-in">
+          <Link prefetch={false} className="underline" href="/sign-in">
             Sign in
           </Link>
         )}

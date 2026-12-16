@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { request } from '@/lib/api';
+import { fileMime } from './media-types';
 
 export type TenantMedia = {
   slug: string;
@@ -13,24 +14,7 @@ export type TenantMedia = {
   updatedAt: string;
 };
 
-export const MAX_MEDIA_BYTES = 20 * 1024 * 1024;
-export const MEDIA_ACCEPT =
-  '.pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp';
-const mimeTypes: Record<string, string> = {
-  pdf: 'application/pdf',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  png: 'image/png',
-  webp: 'image/webp',
-};
-
-export function fileMime(file: File) {
-  const mime = mimeTypes[file.name.split('.').pop()?.toLowerCase() ?? ''];
-  if (!mime) throw new Error('Only PDF, JPG, JPEG, PNG, and WebP files are allowed.');
-  if (!file.size) throw new Error('The selected file is empty.');
-  if (file.size > MAX_MEDIA_BYTES) throw new Error('Files must be 20 MB or smaller.');
-  return mime;
-}
+export * from './media-types';
 
 function mediaPath(tenant: string, slug?: string) {
   return `/tenants/${encodeURIComponent(tenant)}/media${slug ? `/${encodeURIComponent(slug)}` : ''}`;

@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { RefreshCwIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { listMedia, mediaUrl, type TenantMedia } from '@/lib/media-api';
+import { canSendMedia, listMedia, mediaUrl, type TenantMedia } from '@/lib/media-api';
 
 export function TenantMediaPicker({
   tenant,
@@ -79,11 +79,7 @@ export function TenantMediaPicker({
     };
   }, [tenant, value, reload]);
 
-  const compatible = files.filter((file) =>
-    format === 'IMAGE'
-      ? ['image/jpeg', 'image/png'].includes(file.mimeType) && file.size <= 5 * 1024 * 1024
-      : format === 'DOCUMENT' && file.mimeType === 'application/pdf',
-  );
+  const compatible = files.filter((file) => canSendMedia(file, format));
   const visible = compatible.filter(
     (file) =>
       file.slug === value ||
@@ -143,9 +139,7 @@ export function TenantMediaPicker({
       )}
       {!loading && !error && !compatible.length && (
         <p className="text-muted-foreground text-xs">
-          {format === 'VIDEO'
-            ? 'The media gallery currently supports images and PDFs. Video files are not available.'
-            : 'No compatible files yet. Upload a file in Media, then refresh this list.'}
+          No compatible files yet. Upload a file in Media, then refresh this list.
         </p>
       )}
       {format === 'IMAGE' && (
@@ -155,6 +149,11 @@ export function TenantMediaPicker({
       )}
       {format === 'DOCUMENT' && (
         <p className="text-muted-foreground text-xs">Choose an uploaded PDF document.</p>
+      )}
+      {format === 'VIDEO' && (
+        <p className="text-muted-foreground text-xs">
+          Choose an MP4 or 3GP video up to 16 MB (H.264 video, AAC audio).
+        </p>
       )}
       {hasSelection && !value && (
         <p className="text-muted-foreground text-xs">
@@ -179,6 +178,12 @@ export function TenantMediaPicker({
               onError={() => setPreviewError('Preview unavailable. Refresh the gallery to retry.')}
             />
           )}
+          {selected.mimeType.startsWith('video/') && (
+            <video src={url} controls preload="metadata" className="max-h-48 w-full rounded-lg" />
+          )}
+          {selected.mimeType.startsWith('audio/') && (
+            <audio src={url} controls preload="metadata" className="w-full" />
+          )}
           <a
             href={url}
             target="_blank"
@@ -192,6 +197,7 @@ export function TenantMediaPicker({
       {previewError && <p className="text-muted-foreground text-xs">{previewError}</p>}
       <div className="flex flex-wrap items-center gap-3">
         <Link
+          prefetch={false}
           href={`/tenant/${encodeURIComponent(tenant)}/media`}
           target="_blank"
           className="text-primary text-xs underline"

@@ -8,7 +8,7 @@ export default function TenantSignIn() {
       <Suspense>
         <SignIn path="/sign-in" routing="path" signUpUrl="/sign-up" fallbackRedirectUrl="/tenant" />
       </Suspense>
-      <Link className="text-muted-foreground text-sm underline" href="/admin/sign-in">
+      <Link prefetch={false} className="text-muted-foreground text-sm underline" href="/admin/sign-in">
         Admin sign-in
       </Link>
     </div>

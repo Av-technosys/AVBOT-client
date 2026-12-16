@@ -7,10 +7,12 @@ import {
   ExternalLinkIcon,
   FileTextIcon,
   ImagesIcon,
+  MusicIcon,
   PencilIcon,
   RefreshCwIcon,
   SearchIcon,
   Trash2Icon,
+  VideoIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { TenantBreadcrumb } from '@/components/tenant-breadcrumb';
@@ -24,6 +26,8 @@ import {
   fileMime,
   listMedia,
   MEDIA_ACCEPT,
+  MEDIA_UPLOAD_HELP,
+  mediaKind,
   mediaUrl,
   renameMedia,
   uploadMedia,
@@ -116,7 +120,13 @@ function MediaGallery({ tenant }: { tenant: string }) {
       (filter === 'all' ||
         (filter === 'images'
           ? file.mimeType.startsWith('image/')
-          : file.mimeType === 'application/pdf')) &&
+          : filter === 'videos'
+            ? file.mimeType.startsWith('video/')
+            : filter === 'audio'
+              ? file.mimeType.startsWith('audio/')
+              : filter === 'documents'
+                ? mediaKind(file.mimeType) === 'DOCUMENT'
+                : file.mimeType === 'application/pdf')) &&
       `${file.name} ${file.originalName}`.toLowerCase().includes(query.toLowerCase()),
   );
 
@@ -127,7 +137,8 @@ function MediaGallery({ tenant }: { tenant: string }) {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Media</h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            Upload and manage images and PDFs for {tenantName || 'this tenant'}.
+            Upload and manage images, videos, audio, and documents for {tenantName || 'this tenant'}
+            .
           </p>
         </div>
         <Button variant="outline" onClick={refresh} disabled={loading || uploading}>
@@ -147,7 +158,10 @@ function MediaGallery({ tenant }: { tenant: string }) {
             />{' '}
             Upload media
           </CardTitle>
-          <CardDescription>PDF, JPG, JPEG, PNG, or WebP. Up to 20 MB per file.</CardDescription>
+          <CardDescription>
+            JPG, PNG, WebP, MP4, 3GP, MP3, AAC, AMR, M4A, OGG/Opus, PDF, TXT, Word, Excel, and
+            PowerPoint. {MEDIA_UPLOAD_HELP}
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={upload} className="grid items-end gap-4 md:grid-cols-[1fr_1fr_auto]">
@@ -244,6 +258,9 @@ function MediaGallery({ tenant }: { tenant: string }) {
         >
           <option value="all">All files</option>
           <option value="images">Images</option>
+          <option value="videos">Videos</option>
+          <option value="audio">Audio</option>
+          <option value="documents">Documents</option>
           <option value="pdf">PDFs</option>
         </select>
         <span className="text-muted-foreground text-sm">
@@ -271,7 +288,7 @@ function MediaGallery({ tenant }: { tenant: string }) {
           <p className="mt-1 text-sm">
             {files.length
               ? 'Try a different search or file type.'
-              : 'Upload your first image or PDF above.'}
+              : 'Upload your first image, video, audio file, or document above.'}
           </p>
         </div>
       ) : (
@@ -315,6 +332,8 @@ function MediaCard({
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
   const isImage = file.mimeType.startsWith('image/');
+  const isVideo = file.mimeType.startsWith('video/');
+  const isAudio = file.mimeType.startsWith('audio/');
 
   useEffect(() => {
     let active = true;
@@ -390,10 +409,36 @@ function MediaCard({
             loading="lazy"
             onError={() => setPreviewError(true)}
           />
+        ) : isVideo && url && !previewError ? (
+          <video
+            src={url}
+            controls
+            preload="metadata"
+            className="max-h-full w-full"
+            onError={() => setPreviewError(true)}
+          />
+        ) : isAudio && url && !previewError ? (
+          <audio
+            src={url}
+            controls
+            preload="metadata"
+            className="mx-3 w-full"
+            onError={() => setPreviewError(true)}
+          />
         ) : (
           <div className="text-muted-foreground flex flex-col items-center gap-2">
-            {isImage ? <ImagesIcon className="size-12" /> : <FileTextIcon className="size-12" />}
-            <span className="text-xs">{isImage ? 'Image' : 'PDF document'}</span>
+            {isImage ? (
+              <ImagesIcon className="size-12" />
+            ) : isVideo ? (
+              <VideoIcon className="size-12" />
+            ) : isAudio ? (
+              <MusicIcon className="size-12" />
+            ) : (
+              <FileTextIcon className="size-12" />
+            )}
+            <span className="text-xs">
+              {isImage ? 'Image' : isVideo ? 'Video' : isAudio ? 'Audio' : 'Document'}
+            </span>
           </div>
         )}
       </div>
@@ -438,7 +483,8 @@ function MediaCard({
         )}
         <div className="text-muted-foreground space-y-1 text-xs">
           <p>
-            {file.mimeType.split('/')[1].toUpperCase()} · {formatSize(file.size)}
+            {(file.originalName.split('.').pop() || file.mimeType.split('/')[1]).toUpperCase()} ·{' '}
+            {formatSize(file.size)}
           </p>
           <p>Added {new Date(file.createdAt).toLocaleString()}</p>
           <p>Updated {new Date(file.updatedAt).toLocaleString()}</p>
@@ -453,7 +499,7 @@ function MediaCard({
             variant="outline"
             size="sm"
             render={<a href={url || undefined} target="_blank" rel="noopener noreferrer" />}
-            disabled={!url || previewError}
+            disabled={!url}
           >
             <ExternalLinkIcon /> Open
           </Button>

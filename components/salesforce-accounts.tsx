@@ -97,6 +97,7 @@ function SalesforceAccounts({ tenantId }: { tenantId: string }) {
             <div className="grid gap-3 sm:grid-cols-2">
               {accounts.map((account) => (
                 <Link
+                  prefetch={false}
                   key={account.id}
                   href={salesforceAccountPath(tenantId, account.id)}
                   className="hover:border-primary focus-visible:ring-ring space-y-3 rounded-lg border p-4 transition-colors focus-visible:ring-2 focus-visible:outline-none"

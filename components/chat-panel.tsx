@@ -21,7 +21,15 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormattedText } from '@/components/whatsapp-template-editor';
-import { fileMime, MEDIA_ACCEPT, type TenantMedia } from '@/lib/media-api';
+import {
+  canSendMedia,
+  fileMime,
+  MEDIA_ACCEPT,
+  MEDIA_UPLOAD_HELP,
+  mediaKind,
+  mediaSupportsCaption,
+  type TenantMedia,
+} from '@/lib/media-api';
 import {
   chatAttachmentBlob,
   chatMessagePreview,
@@ -802,8 +810,9 @@ function Conversation({
   }
   const canReply =
     !!history?.windowEndsAt && new Date(history.windowEndsAt).getTime() > now && !history.isBlocked;
+  const invalidCaption = !!media && !mediaSupportsCaption(media) && !!text.trim();
   async function submit() {
-    if (sending || !live || !canReply || (!text.trim() && !media)) return;
+    if (sending || !live || !canReply || invalidCaption || (!text.trim() && !media)) return;
     const id = draftId.current ?? chatRequestId();
     draftId.current = id;
     setSending(true);
@@ -1024,7 +1033,7 @@ function Conversation({
             type="submit"
             size="icon"
             className="rounded-xl bg-emerald-600 text-white hover:bg-emerald-700"
-            disabled={!canReply || !live || sending || (!text.trim() && !media)}
+            disabled={!canReply || !live || sending || invalidCaption || (!text.trim() && !media)}
             aria-label="Send WhatsApp message"
           >
             {sending ? (
@@ -1035,7 +1044,11 @@ function Conversation({
           </Button>
         </div>
         <p className="mt-2 text-center text-[10px] text-slate-400">
-          {sending ? 'Sending to WhatsApp…' : 'Enter to send · Shift + Enter for a new line'}
+          {invalidCaption
+            ? 'Audio and stickers cannot include captions. Clear the message text to send this file.'
+            : sending
+              ? 'Sending to WhatsApp…'
+              : 'Enter to send · Shift + Enter for a new line'}
         </p>
       </form>
     </main>
@@ -1308,9 +1321,7 @@ function MediaGallery({
             `${file.name} ${file.originalName}`.toLowerCase().includes(query.toLowerCase()),
           )
           .map((file) => {
-            const compatible =
-              file.mimeType === 'application/pdf' ||
-              (['image/jpeg', 'image/png'].includes(file.mimeType) && file.size <= 5 * 1024 * 1024);
+            const compatible = canSendMedia(file);
             return (
               <button
                 key={file.slug}
@@ -1324,8 +1335,8 @@ function MediaGallery({
                   <p className="truncate text-xs font-medium">{file.name}</p>
                   <p className="text-[10px] text-slate-400">
                     {compatible
-                      ? `${(file.size / 1024 / 1024).toFixed(1)} MB · ${file.mimeType === 'application/pdf' ? 'PDF' : 'Image'}`
-                      : 'WhatsApp requires JPG/PNG up to 5 MB, or PDF'}
+                      ? `${(file.size / 1024 / 1024).toFixed(1)} MB · ${mediaKind(file.mimeType)?.toLowerCase()}`
+                      : 'This file exceeds WhatsApp’s size limit or uses an unsupported format.'}
                   </p>
                 </div>
               </button>
@@ -1334,9 +1345,15 @@ function MediaGallery({
       </div>
       {!files.length && (
         <p className="p-3 text-center text-xs text-slate-400">
-          {loading ? 'Loading gallery…' : 'No media yet. Upload an image or PDF to share it.'}
+          {loading
+            ? 'Loading gallery…'
+            : 'No media yet. Upload an image, video, audio file, or document to share it.'}
         </p>
       )}
+      <p className="mt-2 text-[10px] text-slate-400">
+        {MEDIA_UPLOAD_HELP} WhatsApp images: up to 5 MB. WebP stickers: 512 × 512, 100 KB static or
+        500 KB animated.
+      </p>
     </section>
   );
 }

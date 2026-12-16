@@ -23,6 +23,7 @@ import {
   runAction,
   audiencePage,
   enrollmentPage,
+  getRunProgress,
   selectRunMedia,
   type Audience,
   type CampaignRun,
@@ -222,10 +223,10 @@ function RunDialog({
   const preparationFailed = preparation?.status === 'FAILED';
   const refresh = useCallback(async () => {
     const [{ data: entry }, { data: recipients }] = await Promise.all([
-      getRun(tenant, campaignId, initial.id),
-      enrollmentPage(tenant, campaignId, initial.id, recipientPage),
+      getRunProgress(tenant, campaignId, initial.id),
+      enrollmentPage(tenant, campaignId, initial.id, recipientPage, 'progress'),
     ]);
-    setRun(entry);
+    setRun((current) => ({ ...current, ...entry }));
     setRows(recipients);
   }, [tenant, campaignId, initial.id, recipientPage]);
   useEffect(() => {
@@ -292,9 +293,9 @@ function RunDialog({
       if (pending) return;
       pending = true;
       try {
-        const { data } = await getRun(tenant, campaignId, initial.id);
+        const { data } = await getRunProgress(tenant, campaignId, initial.id);
         if (!active) return;
-        setRun(data);
+        setRun((current) => ({ ...current, ...data }));
         if (data.preparation?.preview) setPreview(data.preparation.preview);
         if (data.status === 'RUNNING') toast.success('Campaign started');
       } catch (error) {
@@ -553,6 +554,7 @@ function RunDialog({
                         )}
                         {lists?.length === 0 && (
                           <Link
+                            prefetch={false}
                             className="text-primary text-sm underline"
                             href={`/tenant/${encodeURIComponent(tenant)}/contacts`}
                           >
@@ -640,6 +642,7 @@ function RunDialog({
                       </div>
                     )}
                     <Link
+                      prefetch={false}
                       className="text-primary text-sm underline"
                       href={`/tenant/${encodeURIComponent(tenant)}/whatsapp`}
                       target="_blank"

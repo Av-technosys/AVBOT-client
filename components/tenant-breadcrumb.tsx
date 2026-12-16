@@ -20,7 +20,7 @@ export function TenantBreadcrumb({
     <nav aria-label="Breadcrumb" className="text-muted-foreground text-sm">
       <ol className="flex flex-wrap items-center gap-1">
         <li>
-          <Link className="hover:text-foreground transition-colors" href="/tenant">
+          <Link prefetch={false} className="hover:text-foreground transition-colors" href="/tenant">
             Tenants
           </Link>
         </li>
@@ -29,6 +29,7 @@ export function TenantBreadcrumb({
         </li>
         <li>
           <Link
+            prefetch={false}
             className="hover:text-foreground transition-colors"
             href={`/tenant/${encodeURIComponent(tenantId)}`}
           >
@@ -41,7 +42,7 @@ export function TenantBreadcrumb({
         {parentPage && (
           <>
             <li>
-              <Link className="hover:text-foreground transition-colors" href={parentPage.href}>
+              <Link prefetch={false} className="hover:text-foreground transition-colors" href={parentPage.href}>
                 {parentPage.label}
               </Link>
             </li>

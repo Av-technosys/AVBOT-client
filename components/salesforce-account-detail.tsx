@@ -81,7 +81,7 @@ function SalesforceAccountDetail({ tenantId, accountId }: { tenantId: string; ac
         parentPage={{ label: 'Salesforce accounts', href: listPath }}
       />
       <div>
-        <Link href={listPath} className={buttonVariants({ variant: 'outline' })}>
+        <Link prefetch={false} href={listPath} className={buttonVariants({ variant: 'outline' })}>
           <ArrowLeftIcon /> All Salesforce accounts
         </Link>
       </div>

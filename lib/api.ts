@@ -165,7 +165,7 @@ export type SalesforceAccountInput = Pick<
 export type SalesforceAccountSummary = Pick<
   SalesforceAccount,
   'id' | 'tenantId' | 'username' | 'salesforceApiUrl' | 'syncObjects'
->;
+> & { isActive?: boolean };
 
 export type WhatsappAccount = {
   id: string;
@@ -644,5 +644,22 @@ export function importSalesforceCsv(
       params: { marketingOptIn, ...listOptions },
       transformRequest: [(data) => data],
     },
+  );
+}
+
+export type MessageSyncSettings = {
+  enabled: boolean;
+  provider: 'salesforce' | null;
+  salesforceAccountId: string | null;
+};
+export function getMessageSync(tenantId: string) {
+  return request<{ data: MessageSyncSettings }>(
+    `/tenants/${encodeURIComponent(tenantId)}/message-sync`,
+  );
+}
+export function saveMessageSync(tenantId: string, settings: MessageSyncSettings) {
+  return request<{ data: MessageSyncSettings }>(
+    `/tenants/${encodeURIComponent(tenantId)}/message-sync`,
+    { method: 'PUT', data: settings },
   );
 }

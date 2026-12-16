@@ -87,7 +87,7 @@ function TenantSubmenu({
         {items.map((item) => (
           <SidebarMenuSubItem key={item.href}>
             <SidebarMenuSubButton
-              render={<Link href={item.href} onNavigate={() => setOpenMobile(false)} />}
+              render={<Link prefetch={false} href={item.href} onNavigate={() => setOpenMobile(false)} />}
               isActive={item.active}
               aria-current={item.active ? 'page' : undefined}
               title={item.description}
@@ -113,7 +113,7 @@ export function TenantSidebar({ tenantId }: { tenantId: string }) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
-              render={<Link href={tenantPath} onNavigate={() => setOpenMobile(false)} />}
+              render={<Link prefetch={false} href={tenantPath} onNavigate={() => setOpenMobile(false)} />}
               size="lg"
               tooltip="Tenant details"
               isActive={pathname === tenantPath}
@@ -132,6 +132,7 @@ export function TenantSidebar({ tenantId }: { tenantId: string }) {
             <SidebarMenuButton
               render={
                 <Link
+                  prefetch={false}
                   href={user.isAdmin ? '/admin' : '/tenant'}
                   onNavigate={() => setOpenMobile(false)}
                 />
@@ -194,7 +195,7 @@ export function TenantSidebar({ tenantId }: { tenantId: string }) {
                 return (
                   <SidebarMenuItem key={item.path}>
                     <SidebarMenuButton
-                      render={<Link href={href} onNavigate={() => setOpenMobile(false)} />}
+                      render={<Link prefetch={false} href={href} onNavigate={() => setOpenMobile(false)} />}
                       tooltip={item.title}
                       isActive={active}
                       aria-current={active ? 'page' : undefined}

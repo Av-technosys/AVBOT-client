@@ -72,7 +72,7 @@ function MainSidebar() {
                 return (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton
-                      render={<Link href={href} onNavigate={() => setOpenMobile(false)} />}
+                      render={<Link prefetch={false} href={href} onNavigate={() => setOpenMobile(false)} />}
                       tooltip={item.title}
                       isActive={active}
                       aria-current={active ? 'page' : undefined}
